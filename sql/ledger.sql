@@ -49,7 +49,7 @@ CREATE TABLE users AS
  WITH prior AS (SELECT customer_id,count(*) AS before_n FROM priced
     WHERE dt<DATE '2026-09-28' GROUP BY 1)
  SELECT a.customer_id,c.city,a.experiment_group AS arm,coalesce(before_n,0) AS prior_orders,
-    countif(band='Night') AS n,countif(band='Day') AS daytime,
+    count(*) FILTER(band='Night') AS n,count(*) FILTER(band='Day') AS daytime,
     coalesce(sum(gmv) FILTER(band='Night'),0) AS basket,
     coalesce(sum(variable_cm) FILTER(band='Night'),0) AS margin,
     coalesce(sum(cm) FILTER(band='Night'),0) AS loaded,
