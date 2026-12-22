@@ -1,0 +1,190 @@
+[
+  {
+    "question": "01 Delivered orders across 16 weeks",
+    "sql": "SELECT count(*) AS deliveries FROM delivered",
+    "columns": [
+      "deliveries"
+    ],
+    "rows": [
+      [
+        316981
+      ]
+    ]
+  },
+  {
+    "question": "02 Net GMV by city (INR)",
+    "sql": "SELECT city,sum(gmv-refund) AS net_gmv\nFROM ledger GROUP BY city ORDER BY net_gmv DESC",
+    "columns": [
+      "city",
+      "net_gmv"
+    ],
+    "rows": [
+      [
+        "Bengaluru",
+        "32123771.74"
+      ],
+      [
+        "Mumbai",
+        "29164027.49"
+      ],
+      [
+        "Gurugram",
+        "17017372.66"
+      ],
+      [
+        "Hyderabad",
+        "16815852.52"
+      ]
+    ]
+  },
+  {
+    "question": "03 Night share of orders (%)",
+    "sql": "SELECT round(100*avg((band='Night')::INT),4) AS pct FROM ledger",
+    "columns": [
+      "pct"
+    ],
+    "rows": [
+      [
+        16.8904
+      ]
+    ]
+  },
+  {
+    "question": "04 Average basket (INR)",
+    "sql": "SELECT band,round(avg(gmv),2) AS aov\nFROM ledger GROUP BY band ORDER BY band",
+    "columns": [
+      "band",
+      "aov"
+    ],
+    "rows": [
+      [
+        "Day",
+        575.3
+      ],
+      [
+        "Night",
+        475.08
+      ]
+    ]
+  },
+  {
+    "question": "05 On-time delivery (%)",
+    "sql": "SELECT band,round(100*avg(ontime::INT),4) AS pct\nFROM ledger GROUP BY band ORDER BY band",
+    "columns": [
+      "band",
+      "pct"
+    ],
+    "rows": [
+      [
+        "Day",
+        66.584
+      ],
+      [
+        "Night",
+        80.3122
+      ]
+    ]
+  },
+  {
+    "question": "06 Contribution per order (INR)",
+    "sql": "SELECT band,round(avg(cm),2) AS margin\nFROM ledger GROUP BY band ORDER BY band",
+    "columns": [
+      "band",
+      "margin"
+    ],
+    "rows": [
+      [
+        "Day",
+        97.17
+      ],
+      [
+        "Night",
+        -21.52
+      ]
+    ]
+  },
+  {
+    "question": "07 Lowest night contribution per order (INR)",
+    "sql": "SELECT city,round(avg(cm),2) AS margin FROM ledger\nWHERE band='Night' GROUP BY city ORDER BY avg(cm) LIMIT 1",
+    "columns": [
+      "city",
+      "margin"
+    ],
+    "rows": [
+      [
+        "Hyderabad",
+        -52.14
+      ]
+    ]
+  },
+  {
+    "question": "08 Repeat share among night buyers (%)",
+    "sql": "SELECT round(100*avg((n>=2)::INT),4) AS pct FROM users WHERE n>0",
+    "columns": [
+      "pct"
+    ],
+    "rows": [
+      [
+        85.7159
+      ]
+    ]
+  },
+  {
+    "question": "09 Refunds as a share of GMV (%)",
+    "sql": "SELECT band,round(100*sum(refund)/sum(gmv),4) AS pct\nFROM ledger GROUP BY band ORDER BY band",
+    "columns": [
+      "band",
+      "pct"
+    ],
+    "rows": [
+      [
+        "Day",
+        1.8104
+      ],
+      [
+        "Night",
+        2.7188
+      ]
+    ]
+  },
+  {
+    "question": "10 Duplicate event rows removed",
+    "sql": "SELECT count(*)-count(DISTINCT order_id) AS duplicates FROM raw",
+    "columns": [
+      "duplicates"
+    ],
+    "rows": [
+      [
+        3702
+      ]
+    ]
+  },
+  {
+    "question": "11 Raw UTC timestamps",
+    "sql": "SELECT count(*) AS utc_rows FROM raw WHERE ends_with(created_at,'Z')",
+    "columns": [
+      "utc_rows"
+    ],
+    "rows": [
+      [
+        102224
+      ]
+    ]
+  },
+  {
+    "question": "12 Night orders per assigned user and relative lift (%)",
+    "sql": "WITH rates AS (SELECT avg(n) FILTER(arm='free_delivery') AS f,\n avg(n) FILTER(arm='control') AS c FROM users)\nSELECT round(f,6) AS free,round(c,6) AS control,\n round(100*(f/c-1),4) AS lift_pct FROM rates",
+    "columns": [
+      "free",
+      "control",
+      "lift_pct"
+    ],
+    "rows": [
+      [
+        0.83434,
+        0.726762,
+        14.8023
+      ]
+    ]
+  }
+]
