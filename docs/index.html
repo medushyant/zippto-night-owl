@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Night Owl · Zippto</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.14.0/build/stlite.css">
+<style>body{margin:0;color:#153b35;background:#f7faf9;font:17px system-ui}main{max-width:720px;margin:12vh auto;padding:3vw}h1{font-size:52px;letter-spacing:-2px}a{color:#006858}progress{accent-color:#0a8f74;width:100%}</style></head>
+<body><div id="root"><main><b>ZIPPTO &nbsp; / &nbsp; DELIVERY ECONOMICS</b><h1>Night Owl</h1><p>Opening the Streamlit dashboard in your browser. The first visit downloads the Python runtime.</p><progress></progress><p><a href="https://github.com/medushyant/zippto-night-owl/blob/main/output/pdf/Night-Owl.pdf">Read the CFO memo and full analysis</a></p></main></div>
+<script type="module">
+import {mount} from 'https://cdn.jsdelivr.net/npm/@stlite/browser@1.14.0/build/stlite.js'
+const files=Object.fromEntries(await Promise.all(['app.py','summary.json'].map(async name=>[name,await (await fetch(name)).text()])))
+mount({entrypoint:'app.py',files,streamlitConfig:{'theme.base':'light','theme.primaryColor':'#007b65','client.toolbarMode':'minimal'}}, document.getElementById('root'))
+</script></body></html>
