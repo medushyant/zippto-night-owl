@@ -61,6 +61,27 @@ def cash(x):
     return ("−" if x < 0 else "") + "₹" + format(abs(x), ",.2f")
 
 
+def answer_rows(record):
+    # Streamlit rounds floats to four decimals by default, hiding the last two
+    # digits of the experimental rates. Keep SQL precision for the answer table.
+    decimals = {
+        "free": 6,
+        "control": 6,
+        "lift_pct": 4,
+        "pct": 4,
+        "net_gmv": 2,
+        "aov": 2,
+        "margin": 2,
+    }
+    return [
+        {
+            k: f"{v:.{decimals[k]}f}" if k in decimals else str(v)
+            for k, v in zip(record["columns"], row)
+        }
+        for row in record["rows"]
+    ]
+
+
 def metrics(r):
     n, gmv, cm, t, unique, repeats, _refund, _store = r[5:]
     return {
@@ -218,7 +239,7 @@ with ask:
             if isinstance(reply, int):
                 record = source["answers"][reply - 1]
                 st.write(record["question"])
-                st.table([dict(zip(record["columns"], r)) for r in record["rows"]])
+                st.table(answer_rows(record))
                 st.code(record["sql"], language="sql")
             else:
                 st.write(reply)

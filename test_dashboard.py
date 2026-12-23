@@ -70,3 +70,4 @@ def test_chat_keeps_filter_context_and_exact_sql():
     app.text_input[0].input("Q12")
     app.button[0].click().run()
     assert not app.exception and "lift_pct" in app.code[0].value
+    assert app.table[0].value.iloc[0].tolist() == ["0.746706", "0.650129", "14.8550"]
