@@ -1,7 +1,8 @@
-import streamlit as st
-from pathlib import Path
 import json
 import re
+from pathlib import Path
+
+import streamlit as st
 
 st.set_page_config(page_title="Night Owl · Zippto", page_icon="🌙", layout="wide")
 source = json.loads(Path(__file__).with_name("summary.json").read_text())
@@ -20,6 +21,9 @@ st.caption(
     "ZIPPTO    /    OPERATIONS                                     28 SEP – 22 NOV 2026    ·    IST"
 )
 st.title("Night Owl")
+st.markdown(
+    "[CFO memo and report (PDF)](https://github.com/medushyant/zippto-night-owl/blob/main/output/pdf/Night-Owl.pdf) &nbsp; · &nbsp; [SQL and methods](https://github.com/medushyant/zippto-night-owl)"
+)
 st.write(
     "Explore delivery economics across four cities. Night runs from midnight to 4 am."
 )
@@ -58,7 +62,7 @@ def cash(x):
 
 
 def metrics(r):
-    n, gmv, cm, t, unique, repeats, refund, store = r[5:]
+    n, gmv, cm, t, unique, repeats, _refund, _store = r[5:]
     return {
         "Orders": f"{n:,}",
         "GMV": cash(gmv),
@@ -119,7 +123,7 @@ with trial:
         "All 42,000 assignments, including non-buyers. This comparison stays fixed when you filter the order view."
     )
     st.write(
-        "Orders rose by 14.86% while variable night contribution fell by ₹12.48 per assigned user. The week-eight difference was indistinguishable from zero."
+        "Orders rose by 14.855% while variable night contribution fell by ₹12.48 per assigned user. The week-eight difference was indistinguishable from zero."
     )
     st.dataframe(
         [
@@ -151,39 +155,70 @@ with ask:
     st.write(
         "Ask about the current filters, e.g. “What was the repeat rate?” Or type Q1 through Q12 for the full study and SQL."
     )
-    query = st.text_input("Question").lower().strip()
-    if query:
-        m = re.fullmatch(r"q\s*(1[0-2]|[1-9])", query)
-        if m:
-            record = source["answers"][int(m[1]) - 1]
-            st.write(record["question"])
-            st.table([dict(zip(record["columns"], r)) for r in record["rows"]])
-            st.code(record["sql"], language="sql")
-        elif any(v in query for v in ["why", "tomorrow", "future", "predict"]) or any(
-            v.lower() in query
-            for v in cities + ["Day", "Night"]
-            if v not in [city, band]
+    history = st.session_state.setdefault("questions", [])
+    with st.form("ask", clear_on_submit=True):
+        question = st.text_input("Question", max_chars=180)
+        sent = st.form_submit_button("Ask")
+    if sent and question.strip():
+        query = question.strip().lower()
+        request = re.fullmatch(r"q(?:uestion)?\s*(1[0-2]|[1-9])", query)
+        wrong_filter = any(
+            re.search(r"\b" + name.lower() + r"\b", query)
+            for name in cities + ["Day", "Night", "control", "free delivery"]
+            if name not in [city, band, arm.replace("_", " ")]
+        )
+        specified = re.search(r"\bw(?:eek)?\s*(\d+)\b", query)
+        label = (
+            f"{city} · {band} · "
+            + (f"Week {week}" if week else "All weeks")
+            + " · "
+            + arm.replace("_", " ")
+        )
+        if request:
+            reply = int(request[1])
+            label = "Full study"
+        elif wrong_filter or (specified and int(specified[1]) != week):
+            reply = "Change the filters to match this question, then ask it again."
+        elif re.search(
+            r"\b(why|tomorrow|future|predict|caused?|compare|versus|vs)\b", query
         ):
-            st.info(
-                "Ask about the selected slice only. Change the filters for a different city or time band."
-            )
+            reply = "I can look up a metric for the selected filters. See the full report for comparisons and the forecast."
+        elif "refund" in query:
+            reply = f"Refunds came to {cash(row[11])}, or {100 * row[11] / row[6]:.2f}% of GMV."
+        elif "net gmv" in query:
+            reply = f"GMV less refunds was {cash(row[6] - row[11])}."
+        elif re.search(r"\b(total|overall) (contribution|profit|margin|cm)", query):
+            reply = f"Total contribution was {cash(row[7])}."
         else:
-            matches = [
-                k
-                for k, pattern in zip(
-                    kpi,
-                    [
-                        r"orders?",
-                        r"gmv",
-                        r"aov|average order",
-                        r"margin|profit|\bcm\b",
-                        r"repeat",
-                        r"on.time",
-                    ],
-                )
-                if re.search(pattern, query)
+            patterns = [
+                r"(?<!average )\borders?\b(?! value| margin)",
+                r"\bgmv\b",
+                r"aov|average order",
+                r"margin|profit|contribution|\bcm\b",
+                r"repeat",
+                r"on.time",
             ]
-            st.write(
-                " · ".join(f"{k} {kpi[k]}" for k in matches)
-                or "I can report orders, GMV, AOV, margin per order, repeat or on-time rates."
+            reply = (
+                " · ".join(
+                    f"{k} {kpi[k]}"
+                    for k, pat in zip(kpi, patterns)
+                    if re.search(pat, query)
+                )
+                or "Ask about orders, GMV, AOV, margin, refunds, repeat or on-time rate."
             )
+        history.insert(0, (question, label, reply))
+        del history[6:]
+    if history and st.button("Clear conversation"):
+        history.clear()
+    for question, label, reply in history:
+        with st.chat_message("user"):
+            st.text(question)
+        with st.chat_message("assistant"):
+            st.caption(label)
+            if isinstance(reply, int):
+                record = source["answers"][reply - 1]
+                st.write(record["question"])
+                st.table([dict(zip(record["columns"], r)) for r in record["rows"]])
+                st.code(record["sql"], language="sql")
+            else:
+                st.write(reply)

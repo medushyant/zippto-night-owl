@@ -1,5 +1,6 @@
-from build import build, answers
 import pytest
+
+from build import answers, build
 
 
 @pytest.fixture(scope="module")
@@ -29,3 +30,21 @@ def test_events(db):
         "select count(*),count(distinct order_id),countif(refund>0) from priced"
     ).fetchall() == [(316981, 316981, 10005)]
     assert len(answers(db)) == 12
+
+
+def test_audit_and_scenario(db):
+    from pathlib import Path
+
+    db.execute(Path("sql/diagnostics.sql").read_text())
+    assert db.sql("from audit").fetchall() == [
+        (340249, 102359, 102224, 17710, 336547, 900, 8661, 10005, 316981, 173726)
+    ]
+    assert db.sql(
+        "select count(*) from ledger where band='Night' and delivery_fee<>if(arm='free_delivery',0,25)"
+    ).fetchall() == [(0,)]
+    assert db.sql(
+        "select count(*) from users join ledger using(customer_id) where users.city<>ledger.city"
+    ).fetchall() == [(0,)]
+    assert db.sql(
+        "select city from paid_scenario where cm-half_width>0"
+    ).fetchall() == [("Bengaluru",)]

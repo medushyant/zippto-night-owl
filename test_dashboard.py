@@ -55,3 +55,18 @@ def test_dashboard_profile_switch():
     assert app.metric[3].value == "−₹52.14"
     app.selectbox[1].select("Day").run()
     assert not app.exception and app.metric[0].value == "25,581"
+
+
+def test_chat_keeps_filter_context_and_exact_sql():
+    app = AppTest.from_file("docs/app.py").run(timeout=15)
+    app.text_input[0].input("What was the total margin?")
+    app.button[0].click().run()
+    assert "631,513.43" in app.session_state["questions"][0][-1]
+    app.selectbox[0].select("Hyderabad").run()
+    app.text_input[0].input("orders in Mumbai")
+    app.button[0].click().run()
+    assert "Change the filters" in app.session_state["questions"][0][-1]
+    assert app.session_state["questions"][1][1].startswith("All · Night")
+    app.text_input[0].input("Q12")
+    app.button[0].click().run()
+    assert not app.exception and "lift_pct" in app.code[0].value
