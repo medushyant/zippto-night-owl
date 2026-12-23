@@ -1,0 +1,57 @@
+"""Compare the public aggregate cells to fresh direct SQL including distinct buyers."""
+
+import json
+from pathlib import Path
+
+import pytest
+from streamlit.testing.v1 import AppTest
+
+from build import build
+
+
+@pytest.fixture(scope="module")
+def db():
+    return build()
+
+
+@pytest.mark.parametrize(
+    "dims",
+    [
+        ["All", "Night", 0, "All", "All"],
+        ["All", "Day", 1, "free_delivery", "All"],
+        ["Hyderabad", "Night", 0, "All", "All"],
+        ["Bengaluru", "All", 6, "control", "SBEN00"],
+        ["Gurugram", "Day", 8, "free_delivery", "SGUR06"],
+        ["Mumbai", "All", 0, "All", "All"],
+    ],
+)
+def test_dashboard_filter_totals(db, dims):
+    cells = json.loads(Path("docs/summary.json").read_text())["cells"]
+    matches = [r[5:] for r in cells if r[:5] == dims]
+    assert len(matches) == 1
+    filters = [
+        (k, v)
+        for k, v in zip(["city", "band", "wk", "arm", "store_id"], dims)
+        if v not in ("All", 0)
+    ]
+    where = " AND ".join(k + "=?" for k, v in filters) or "true"
+    row = db.execute(
+        f"""WITH chosen AS (
+       SELECT *, count(*) OVER(PARTITION BY customer_id) AS visits
+       FROM ledger WHERE {where})
+       SELECT count(*),sum(gmv),sum(cm),countif(ontime),
+       count(distinct customer_id),count(distinct customer_id) FILTER(WHERE visits>=2),
+       sum(refund),sum(fixed) FROM chosen""",
+        [v for k, v in filters],
+    ).fetchone()
+    assert matches[0] == pytest.approx(list(map(float, row)), abs=0.0051)
+
+
+def test_dashboard_profile_switch():
+    app = AppTest.from_file("docs/app.py").run(timeout=15)
+    assert not app.exception and app.metric[0].value == "29,343"
+    app.selectbox[0].select("Hyderabad").run()
+    assert not app.exception and app.metric[0].value == "5,061"
+    assert app.metric[3].value == "−₹52.14"
+    app.selectbox[1].select("Day").run()
+    assert not app.exception and app.metric[0].value == "25,581"
