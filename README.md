@@ -27,6 +27,12 @@ streamlit run docs/app.py
 
 The public version uses [stlite](https://github.com/whitphx/stlite) and GitHub Pages from `main/docs`. A first visit needs JavaScript, WebAssembly and a runtime download. The local command uses the same app and aggregate file.
 
+### Check the experiment denominators
+
+The control group placed 13,589 night orders across 20,902 assigned users. The free-delivery group placed 15,754 across 21,098. Those denominators stay fixed in every week, including users with no purchases. Only 4,426 control and 4,542 free-delivery users bought at night. Use those smaller counts for orders per night buyer.
+
+The analysis checks customer IDs and treatment groups against the assignment file for the full period and each week. It stops on an undefined ratio or test statistic. The tests independently divide ledger totals by assignment counts and compare both published exports.
+
 | Evidence | Files and checks |
 | --- | --- |
 | Cleaning | [Ledger SQL](sql/ledger.sql) converts legacy UTC to IST, resolves city via store, deduplicates normalized events and links negative refund rows. [Audit](sql/diagnostics.sql) and report page 5 reconcile 340,249 raw rows to 316,981 deliveries. |

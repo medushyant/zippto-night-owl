@@ -6,12 +6,24 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from analysis import cube
 from build import build
 
 
 @pytest.fixture(scope="module")
 def db():
     return build()
+
+
+def test_dashboard_money_matches_rebuild_at_half_paisa_boundaries(db):
+    # Include a day-only store and a city with fractional night store charges.
+    def money(rows):
+        return {tuple(row[:5]): (float(row[7]), float(row[12])) for row in rows}
+
+    rebuilt = money(cube(db))
+    assert rebuilt["Bengaluru", "Day", 6, "free_delivery", "SBEN05"] == (45044.26, 0)
+    assert rebuilt["Bengaluru", "Night", 8, "All", "All"] == (-815.65, 64400)
+    assert rebuilt == money(json.loads(Path("docs/summary.json").read_text())["cells"])
 
 
 @pytest.mark.parametrize(
