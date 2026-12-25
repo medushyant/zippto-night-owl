@@ -14,6 +14,8 @@ st.markdown(
 [data-testid=stMetricValue]{font-weight:680;letter-spacing:-1px;font-size:1.65rem}
 [data-testid=stMetric]{padding:14px;background:#eff6f3;border-radius:12px;color:#12372d}
 [data-testid=stMetricLabel] p{color:#245048} h1,h2,h3{letter-spacing:-.03em}
+[data-testid=stCaptionContainer]{opacity:1}
+[data-testid=stCaptionContainer] p{color:#183d36}
 </style>""",
     unsafe_allow_html=True,
 )
@@ -108,7 +110,7 @@ st.caption(
 )
 ops, trial, ask = st.tabs(["Explore", "Fee experiment", "Ask the data"])
 with ops:
-    st.subheader("Where the money went")
+    st.header("Where the money went")
     st.write(
         f"{cash(row[7])} total contribution after {cash(row[12])} of store costs. Refunds came to {cash(row[11])}, reported separately under the supplied cost formula."
     )
@@ -126,7 +128,7 @@ with ops:
         y=measure,
         color="#087f73",
     )
-    st.subheader("City to store")
+    st.header("City to store")
 
     def breakdown(rows, key, idx):
         st.dataframe([{key: r[idx], **metrics(r)} for r in rows if r], hide_index=True)
@@ -139,7 +141,7 @@ with ops:
         4,
     )
 with trial:
-    st.subheader("Did free delivery pay off?")
+    st.header("Did free delivery pay off?")
     st.write(
         "All 42,000 assignments, including non-buyers. This comparison stays fixed when you filter the order view."
     )
