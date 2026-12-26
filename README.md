@@ -53,6 +53,6 @@ The analysis checks customer IDs and treatment groups against the assignment fil
 
 ## Verification and AI usage log
 
-On 26 December 2026, 24 tests passed, including comparisons against fresh DuckDB results, distinct buyer counts, the 405 filter combinations and store totals. Browser checks covered phone, split-screen and desktop layouts, chart selection, the question panel and the experiment view. The published dashboard uses [Inter under the SIL Open Font License](docs/Inter-LICENSE.txt).
+On 27 December 2026, 25 tests passed, including comparisons against fresh DuckDB results, distinct buyer counts, the 405 filter combinations and store totals. The [PDF check](test_report.py) extracts the seven published pages, checks the opening memo and compares each printed query and answer with fresh SQL. Browser checks covered phone, split-screen and desktop layouts, chart selection, the question panel and the experiment view. The published dashboard uses [Inter under the SIL Open Font License](docs/Inter-LICENSE.txt).
 
 Codex helped implement queries, inference, tests, report generation and the dashboard. An early AI-written count excluded 4,420 non-buyers from the experiment average. [The correction](https://github.com/medushyant/zippto-night-owl/commit/0366352) replaced it with a filtered count and checked the result against order and assignment totals. Report page 5 shows the effect and the independent division check.
