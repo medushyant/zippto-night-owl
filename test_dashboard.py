@@ -1,6 +1,8 @@
 """Compare the public aggregate cells to fresh direct SQL including distinct buyers."""
 
 import json
+import re
+from itertools import product
 from pathlib import Path
 
 import pytest
@@ -78,8 +80,62 @@ def test_chat_keeps_filter_context_and_exact_sql():
     app.text_input[0].input("orders in Mumbai")
     app.button[0].click().run()
     assert "Change the filters" in app.session_state["questions"][0][-1]
-    assert app.session_state["questions"][1][1].startswith("All · Night")
+    assert app.session_state["questions"][1][1].startswith("All cities · Night")
     app.text_input[0].input("Q12")
     app.button[0].click().run()
     assert not app.exception and "lift_pct" in app.code[0].value
     assert app.table[0].value.iloc[0].tolist() == ["0.746706", "0.650129", "14.8550"]
+
+
+def test_every_overview_filter_has_one_cell_and_reconciles_to_stores():
+    cells = json.loads(Path("docs/summary.json").read_text())["cells"]
+    indexed = {tuple(r[:5]): r for r in cells}
+    assert len(indexed) == len(cells)
+    cities = sorted({r[0] for r in cells if r[0] != "All"})
+    assert len(cities) == 4
+    for city, band, week, arm in product(
+        ["All"] + cities,
+        ["All", "Day", "Night"],
+        range(9),
+        ["All", "free_delivery", "control"],
+    ):
+        total = indexed[city, band, week, arm, "All"]
+        stores = [
+            r
+            for r in cells
+            if r[0] != "All"
+            and city in ("All", r[0])
+            and r[1:4] == [band, week, arm]
+            and r[4] != "All"
+        ]
+        # Buyers can visit multiple stores. Only additive measures roll up.
+        for i in (5, 8):
+            assert sum(r[i] for r in stores) == total[i]
+        for i in (6, 7, 11, 12):
+            assert sum(r[i] for r in stores) == pytest.approx(
+                total[i], abs=0.005 * (1 + len(stores))
+            )
+
+
+def test_combined_filters_and_store_breakdown():
+    app = AppTest.from_file("docs/app.py").run(timeout=15)
+    for i, value in enumerate(("Hyderabad", "Day", 3, "free_delivery")):
+        app.selectbox[i].select(value).run()
+    assert not app.exception
+    assert [m.value for m in app.metric][:2] == ["1,575", "₹910,614.68"]
+    assert any(
+        re.search(r"SHYD00</td><td[^>]*>207</td>", m.value) for m in app.markdown
+    )
+    next(b for b in app.button if b.label == "Compare cities").click().run()
+    _, label, answer = app.session_state["questions"][0]
+    assert label == "All cities · Day · Week 3 · 12 Oct 2026 · Free delivery"
+    assert "Hyderabad ₹97.95" in answer
+
+
+def test_margin_explanation_and_clear():
+    app = AppTest.from_file("docs/app.py").run(timeout=15)
+    next(b for b in app.button if b.label == "Explain margin").click().run()
+    answer = app.session_state["questions"][0][-1]
+    assert all(amount in answer for amount in ["₹48.71", "₹70.23", "−₹21.52"])
+    next(b for b in app.button if b.label == "Clear conversation").click().run()
+    assert not app.exception and not app.session_state["questions"]

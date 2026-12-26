@@ -7,9 +7,8 @@ ledger and dashboard tests that rebuild the data from SQL.
 
 import json
 import unittest
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
-
 
 ROOT = Path(__file__).resolve().parent
 
@@ -51,7 +50,7 @@ class PublicExportTests(unittest.TestCase):
         self.assertTrue(self.snapshot["cells"])
         for row in self.snapshot["cells"]:
             self.assertEqual(len(row), 13)
-            city, band, week, arm, store, orders, gmv, cm, on_time, buyers, repeat, refunds, fixed = row
+            city, band, week, arm, store, orders, gmv, _cm, on_time, buyers, repeat, refunds, fixed = row
             key = (city, band, week, arm, store)
             with self.subTest(filters=key):
                 self.assertNotIn(key, seen)
@@ -81,7 +80,7 @@ class PublicExportTests(unittest.TestCase):
             return dict(answers[question - 1]["rows"])[band]
 
         for band in ("Day", "Night"):
-            orders, gmv, cm, on_time, buyers, repeat, refunds, fixed = (
+            orders, gmv, cm, on_time, _buyers, _repeat, refunds, _fixed = (
                 cells["All", band, 0, "All", "All"]
             )
             with self.subTest(band=band):

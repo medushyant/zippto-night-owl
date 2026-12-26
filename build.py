@@ -1,10 +1,12 @@
 """Run from the repository root. Only aggregate outputs leave the local database."""
 
-from pathlib import Path
+import json
 from hashlib import sha256
+from pathlib import Path
 from urllib.request import urlopen
 from zipfile import ZipFile
-import duckdb, json
+
+import duckdb
 
 URL = "https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797833337810-zippto_night_owl_v1.1.zip"
 DIGEST = "51695f151f550dbf3268389acac242c2fae7973002977125c353b34df342946e"
@@ -56,9 +58,12 @@ def answers(db):
         title, q = stmt.strip().split("\n", 1)
         table = db.sql(q)
         results.append(
-            dict(
-                question=title[3:], sql=q, columns=table.columns, rows=table.fetchall()
-            )
+            {
+                "question": title[3:],
+                "sql": q,
+                "columns": table.columns,
+                "rows": table.fetchall(),
+            }
         )
     return results
 

@@ -4,7 +4,16 @@
 
 [Open the Streamlit dashboard](https://medushyant.github.io/zippto-night-owl/) · [Read the CFO memo and report](output/pdf/Night-Owl.pdf) · [See all 12 answers with queries](output/answers.json)
 
-Start with the night view, choose Hyderabad, then switch to Day. The city table opens a store breakdown. Repeat counts buyers with at least two orders in the current selection. The experiment tab retains all 42,000 assignments regardless of order filters. Ask the data supports filtered metric lookups and Q1 through Q12 with SQL. It runs locally in the browser and keeps the last six questions within a session.
+[![Night Owl overview showing night contribution, six weekly trends and store costs](preview.png)](https://medushyant.github.io/zippto-night-owl/)
+
+## Walk through the dashboard
+
+Open the public link in a fresh browser. No account, API key or environment file is needed. [Architecture and data model](ARCHITECTURE.md)
+
+1. **Overview** opens on 29,343 night orders. Switch the weekly chart between six measures. Hover or focus a point to read the exact value. Selecting a week changes the totals and highlights that week against the full trend.
+2. Select **Hyderabad → Day → W3 · 12 Oct → Free delivery**. Expect **1,575 orders** and **₹910,614.68 GMV** across seven stores. Scroll to the store table and check SHYD00 for 207 orders. Repeat counts buyers with at least two orders in the selection.
+3. **Fee experiment** keeps all 42,000 assignments regardless of the filters. Compare the weekly rates and the uncertainty around the last week.
+4. **Ask the data** can explain the selected margin, compare cities or retrieve Q1 through Q12 with the exact SQL. Try **Q12** for the full-study fee lift. The lookup uses local rules and stores the last six questions in session memory. Clear the conversation to remove them.
 
 ## Decision and limits
 
@@ -42,6 +51,8 @@ The analysis checks customer IDs and treatment groups against the assignment fil
 | Additional analysis | Report page 4 compares daytime orders across cohorts and evaluates four weeks of rolling predictions. A flat 3,538 orders per week assumes the existing fee mix. |
 | Validation | [Order and experiment tests](test_ledger.py) check denominators and costs. [Dashboard tests](test_dashboard.py) compare fresh SQL to cached slices and exercise UI interactions. |
 
-## AI use
+## Verification and AI usage log
+
+On 26 December 2026, 24 tests passed, including comparisons against fresh DuckDB results, distinct buyer counts, the 405 filter combinations and store totals. Browser checks covered phone, split-screen and desktop layouts, chart selection, the question panel and the experiment view. The published dashboard uses [Inter under the SIL Open Font License](docs/Inter-LICENSE.txt).
 
 Codex helped implement queries, inference, tests, report generation and the dashboard. An early AI-written count excluded 4,420 non-buyers from the experiment average. [The correction](https://github.com/medushyant/zippto-night-owl/commit/0366352) replaced it with a filtered count and checked the result against order and assignment totals. Report page 5 shows the effect and the independent division check.
