@@ -9,25 +9,58 @@ source = json.loads(Path(__file__).with_name("summary.json").read_text())
 cells = source["cells"]
 a = source["analysis"]
 st.markdown(
-    """<style>
-.block-container{padding-top:3rem;max-width:1340px}
-[data-testid=stMetricValue]{font-weight:680;letter-spacing:-1px;font-size:1.65rem}
-[data-testid=stMetric]{padding:14px;background:#eff6f3;border-radius:12px;color:#12372d}
-[data-testid=stMetricLabel] p{color:#245048} h1,h2,h3{letter-spacing:-.03em}
+    """
+<style>
+[data-testid=stHeader]{display:none}
+[data-testid=stAppViewContainer], [data-testid=stApp]{background:#f4f6fb}
+.block-container{padding:1.1rem clamp(12px,3vw,42px) 4rem!important;max-width:1240px}
+[data-testid=stVerticalBlock]{gap:.72rem}
+.owl{margin-bottom:14px;position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(112deg,#101830,#213565 72%,#37518d);color:#fff;border-radius:18px;padding:20px 24px}
+.owl:after{content:"";position:absolute;width:80px;height:80px;right:6%;top:-7px;border-radius:50%;box-shadow:-16px 16px 0 1px #ffdf96, -119px 45px 0 -38px white, 35px 85px 0 -38px #b1fff1, -158px -9px 0 -38px #fff;z-index:-1}
+.owl strong{color:#8cf8dc;font-size:11px;letter-spacing:.14em}
+.owl h1{color:white;font-size:clamp(29px,4vw,40px);line-height:1.1;padding:6px 0 10px;letter-spacing:-.045em}
+.owl a{color:white!important;font-size:14px;text-underline-offset:4px;margin-right:18px}
+[data-testid=stMetric]{padding:12px 15px;background:white;border:1px solid #dce3ee;border-radius:14px;color:#172343;font-variant-numeric:tabular-nums}
+[data-testid=stMetricValue]{font-weight:720;letter-spacing:-.04em;font-size:clamp(18px,2.65vw,29px)}
+[data-testid=stMetricValue] div{white-space:normal;overflow-wrap:anywhere}
+[data-testid=stMetricLabel] p{color:#435575;font-weight:600}
 [data-testid=stCaptionContainer]{opacity:1}
-[data-testid=stCaptionContainer] p{color:#183d36}
-</style>""",
+[data-testid=stCaptionContainer] p{color:#495b75}
+[data-testid=stTabs]{background:white;border-radius:16px;border:1px solid #dce3ee;padding:4px 20px 16px}
+[data-testid=stTabs] h2{font-size:22px;letter-spacing:-.03em;padding:.6rem 0}
+[data-baseweb=tab-list]{gap:18px}
+[data-baseweb=tab] p{font-weight:650}
+@media(max-width:1150px){
+[data-testid=stHorizontalBlock]{flex-wrap:wrap!important;gap:8px!important}
+[data-testid=stHorizontalBlock]>:is([data-testid=stColumn],[data-testid=column]){min-width:0!important;flex:1 1 calc(50% - 8px)!important}
+[data-testid=stHorizontalBlock]:has([data-testid=stMetric])>:is([data-testid=stColumn],[data-testid=column]){flex:1 1 28%!important}
+[data-testid=stMetric]{padding:9px}
+[data-testid=stTabs]{padding:2px 10px 12px}
+[data-baseweb=tab-list]{gap:12px}
+[data-baseweb=tab] p{font-size:13px}
+.owl{padding:14px 16px}
+.owl:after{width:46px;height:46px;right:4%;top:12px;box-shadow:-10px 10px 0 #ffdf96}
+}
+@media(min-width:680px) and (max-width:1150px){
+[data-testid=stHorizontalBlock]:has([data-testid=stSelectbox])>:is([data-testid=stColumn],[data-testid=column]){flex:1 1 21%!important}
+}
+@media(max-width:360px){
+[data-testid=stMetricValue]{font-size:15px}
+}
+@media(max-width:560px){
+[data-testid=stHorizontalBlock]:has([data-testid=stMetric])>:is([data-testid=stColumn],[data-testid=column]){flex:1 1 calc(50% - 8px)!important}
+.owl strong{font-size:10px;letter-spacing:.06em}
+.owl a{font-size:13px;margin-right:10px}
+}
+</style>
+<div class="owl">
+<strong>ZIPPTO &nbsp; / &nbsp; 28 SEP – 22 NOV 2026</strong>
+<h1>Night Owl</h1>
+<a href="https://github.com/medushyant/zippto-night-owl/blob/main/output/pdf/Night-Owl.pdf" target="_blank" rel="noopener">CFO report ↗</a>
+<a href="https://github.com/medushyant/zippto-night-owl" target="_blank" rel="noopener">SQL &amp; methods ↗</a>
+</div>
+""",
     unsafe_allow_html=True,
-)
-st.caption(
-    "ZIPPTO    /    OPERATIONS                                     28 SEP – 22 NOV 2026    ·    IST"
-)
-st.title("Night Owl")
-st.markdown(
-    "[CFO memo and report (PDF)](https://github.com/medushyant/zippto-night-owl/blob/main/output/pdf/Night-Owl.pdf) &nbsp; · &nbsp; [SQL and methods](https://github.com/medushyant/zippto-night-owl)"
-)
-st.write(
-    "Explore delivery economics across four cities. Night runs from midnight to 4 am."
 )
 cols = st.columns(4)
 cities = sorted({r[0] for r in cells if r[0] != "All"})
@@ -101,18 +134,19 @@ if not row:
     st.info("No deliveries here. Try another week or city.")
     st.stop()
 kpi = metrics(row)
-for col, (k, v) in zip(st.columns(3), list(kpi.items())[:3]):
-    col.metric(k, v)
-for col, (k, v) in zip(st.columns(3), list(kpi.items())[3:]):
+for col, (k, v) in zip(st.columns([1, 1.7, 1, 1, 1, 1]), kpi.items()):
     col.metric(k, v)
 st.caption(
-    "Repeat counts customers with 2+ orders inside the selection. Shared costs follow each order. Weeks start on Mondays."
+    "Night is midnight to 4 am IST. Repeat counts buyers with 2+ orders in the selection."
 )
 ops, trial, ask = st.tabs(["Explore", "Fee experiment", "Ask the data"])
 with ops:
-    st.header("Where the money went")
+    st.header("Delivery economics")
+    st.markdown(
+        f"**{cash(row[7])}** total contribution · **{cash(row[7] / row[5])}** per order"
+    )
     st.write(
-        f"{cash(row[7])} total contribution after {cash(row[12])} of store costs. Refunds came to {cash(row[11])}, reported separately under the supplied cost formula."
+        f"Includes {cash(row[12])} of store costs. Refunds of {cash(row[11])} are reported separately."
     )
     series = [select(w=w) for w in range(1, 9)]
     measure = st.radio(
@@ -126,6 +160,7 @@ with ops:
         {"Week": ["W" + str(i) for i in range(1, 9)], measure: values},
         x="Week",
         y=measure,
+        height=220,
         color="#087f73",
     )
     st.header("City to store")
