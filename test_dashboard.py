@@ -139,3 +139,26 @@ def test_margin_explanation_and_clear():
     assert all(amount in answer for amount in ["₹48.71", "₹70.23", "−₹21.52"])
     next(b for b in app.button if b.label == "Clear conversation").click().run()
     assert not app.exception and not app.session_state["questions"]
+
+
+def test_shift_comparisons_and_ranked_store_chart():
+    app = AppTest.from_file("docs/app.py").run(timeout=15)
+
+    def cards():
+        return [m.value for m in app.markdown if 'class="delta ' in m.value]
+
+    def chart():
+        return next(m.value for m in app.markdown if 'class="marginplot"' in m.value)
+
+    assert len(cards()) == 6
+    assert "16.9%" in cards()[0]
+    assert "−₹118.70" in cards()[3] and "vs day" in cards()[3]
+    assert "+13.73 pp" in cards()[5]
+    assert chart().index("Bengaluru") < chart().index("Hyderabad")
+    assert chart().count('class="place"') == 4
+    app.selectbox[1].select("Day").run()
+    assert "+₹118.70" in cards()[3] and "vs night" in cards()[3]
+    app.selectbox[0].select("Hyderabad").run()
+    assert "SHYD00" in chart() and chart().count('class="place"') == 7
+    app.selectbox[1].select("All").run()
+    assert not app.exception and not cards()

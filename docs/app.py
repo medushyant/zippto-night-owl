@@ -1,9 +1,11 @@
 """Zippto Night Owl. Local Streamlit and stlite use the same aggregate cells."""
 
+import csv
 import json
 import re
 from base64 import b64encode
 from html import escape
+from io import StringIO
 from pathlib import Path
 
 import streamlit as st
@@ -168,6 +170,85 @@ def values(r):
     return (n, g, g / n, c / n, 100 * rep / u, 100 * t / n)
 
 
+def comparisons():
+    """Use shares for unequal time windows and absolute differences for rates."""
+    if band == "All":
+        return []
+    other = "Day" if band == "Night" else "Night"
+    total = values(select(b="All"))
+    baseline = values(select(b=other))
+    result = []
+    for i, v in enumerate(values(row)):
+        if i < 2:
+            result.append(("share", f"{100 * v / total[i]:.1f}%", "of 24h total"))
+        else:
+            delta = v - baseline[i]
+            sign = "−" if delta < 0 else "+"
+            size = cash(abs(delta)) if i < 4 else f"{abs(delta):.2f} pp"
+            result.append(
+                ("down" if delta < 0 else "up", sign + size, "vs " + other.lower())
+            )
+    return result
+
+
+def export_stores(records):
+    """A single grain per file. Counts remain numeric and margins retain their sign."""
+    buf = StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(
+        [
+            "city",
+            "hour_band",
+            "week",
+            "experiment",
+            "store",
+            "orders",
+            "gmv_inr",
+            "contribution_inr",
+            "on_time_orders",
+            "buyers",
+            "repeat_buyers",
+            "refunds_inr",
+            "store_cost_inr",
+            "aov_inr",
+            "cm_per_order_inr",
+            "repeat_pct",
+            "on_time_pct",
+        ]
+    )
+    for record in records:
+        writer.writerow(
+            [
+                *record[:2],
+                record[2] or "All",
+                *record[3:],
+                *(f"{v:.2f}" for v in values(record)[2:]),
+            ]
+        )
+    return buf.getvalue()
+
+
+def margin_plot(records, index):
+    """Rank the current selection around a common zero, including negative margins."""
+    margins = [(r[index], r[7] / r[5]) for r in records]
+    scale = max(abs(v) for _, v in margins) or 1
+    bars = []
+    for name, v in margins:
+        width = abs(v) * 50 / scale
+        start = 50 - width if v < 0 else 50
+        color = "#ff9f98" if v < 0 else "#6adcc4"
+        bars.append(
+            f'<div class="place"><span>{escape(name)}</span><div aria-hidden="true">'
+            f'<i style="background:{color};left:{start:.4f}%;width:{width:.4f}%"></i></div>'
+            f'<strong style="color:{color}">{cash(v)}</strong></div>'
+        )
+    html(
+        '<div class="marginplot"><div class="scale"><span>Loss</span>₹0<span>Profit</span></div>'
+        + "".join(bars)
+        + "</div>"
+    )
+
+
 def curve(data, color, lo, hi, fill=True):
     """A continuous line through eight weekly observations with no interpolation overshoot."""
     ys = [round(97 - 94 * (v - lo) / (hi - lo or 1), 2) for v in data]
@@ -229,6 +310,7 @@ def table(headers, rows):
 
 
 with ops:
+    comparisons_by_metric = comparisons()
     with st.container(key="metrics"):
         columns = st.columns([1, 1.36, 1, 1, 1, 1])
         for i, (title, value) in enumerate(kpi.items()):
@@ -240,6 +322,9 @@ with ops:
                     + curve(ys, colors[i], min(ys), max(ys))
                     + "</div>"
                 )
+                if comparisons_by_metric:
+                    tone, amount, reference = comparisons_by_metric[i]
+                    html(f'<div class="delta {tone}"><b>{amount}</b> {reference}</div>')
     with st.container(key="insights"):
         trend, bridge = st.columns([1.8, 1])
         with trend:
@@ -280,22 +365,45 @@ with ops:
             )
     with st.container(key="breakdown"):
         section(
-            "City performance",
-            "Ranked by contribution per order · Repeat means two or more orders in the selection.",
+            "Contribution per order",
+            "Ranked by city. Select one city in the overview to compare its stores."
+            if city == "All"
+            else f"{city} stores · Highest to lowest margin",
         )
         local = sorted(
             [select(c=c) for c in cities if city in ("All", c)],
             key=lambda r: r[7] / r[5],
             reverse=True,
         )
+        if city == "All":
+            margin_plot(local, 0)
+        else:
+            ranked = sorted(
+                (
+                    r
+                    for r in cells
+                    if r[:4] == [city, band, week, arm] and r[4] != "All"
+                ),
+                key=lambda r: r[7] / r[5],
+                reverse=True,
+            )
+            margin_plot(ranked, 4)
         table(["City", *kpi], [[r[0], *metrics(r).values()] for r in local])
         drill = st.selectbox("Open stores in", cities if city == "All" else [city])
         stores = [
             r for r in cells if r[:4] == [drill, band, week, arm] and r[4] != "All"
         ]
         table(["Store", *kpi], [[r[4], *metrics(r).values()] for r in stores])
+        st.download_button(
+            "Download store CSV",
+            data=export_stores(stores),
+            file_name=f"night-owl-{drill}-{band}-{'W' + str(week) if week else 'all-weeks'}-{arm}.csv",
+            mime="text/csv",
+            icon=":material/download:",
+            on_click="ignore",
+        )
     st.caption(
-        "Each sparkline shows weeks 1–8. Store costs include open nights without orders. GMV is before refunds. CM means contribution margin and AOV means average order value."
+        "Shares use the same filters across all hours. Rate changes are in percentage points (pp). Repeat counts buyers with two or more orders in the selection. Each sparkline shows weeks 1–8. Store costs include open nights without orders. GMV is before refunds. CM means contribution margin and AOV means average order value."
     )
 
 with trial:

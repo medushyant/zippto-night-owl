@@ -201,3 +201,23 @@
  [role=tablist] {gap:10px}
  .scene:after {background-position:right -30px bottom;background-size:306px auto}
 }
+
+.delta {display:flex;gap:4px;flex-wrap:wrap;font-size:11px;line-height:1.4;color:var(--quiet);font-variant-numeric:tabular-nums}
+.delta b {font-weight:610;color:#d5d3e5}
+.delta.up b {color:#6adcc4}
+.delta.down b {color:#ffabaa}
+.marginplot {--area:100px;--value:88px;--space:14px;display:grid;gap:11px;padding:14px 0 8px;font-size:13px;font-variant-numeric:tabular-nums}
+.place {display:grid;grid-template-columns:var(--area) minmax(0,1fr) var(--value);gap:var(--space);align-items:center}
+.place>div {position:relative;border-radius:3px;background:#262639;height:10px}
+.place>div:after {content:"";position:absolute;top:-6px;height:22px;width:1px;left:50%;background:#918ea9}
+.place i {position:absolute;height:100%;border-radius:2px}
+.place strong {text-align:right;font-weight:600}
+.scale {margin:0 calc(var(--value) + var(--space)) 0 calc(var(--area) + var(--space));display:grid;grid-template-columns:1fr auto 1fr;align-items:center;color:var(--quiet);font-size:11px}
+.scale span:last-child {text-align:right}
+.st-key-breakdown [data-testid=stDownloadButton] button {background:#2a2447;color:#ded5ff;border-color:#564d80;border-radius:10px}
+.st-key-breakdown [data-testid=stDownloadButton] button:hover {background:#403667}
+@media(max-width:640px) {
+ .delta {font-size:10px}
+ .marginplot {--area:66px;--value:64px;--space:6px;font-size:11px}
+ .scale {font-size:9px}
+}

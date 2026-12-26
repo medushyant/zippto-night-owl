@@ -10,8 +10,8 @@
 
 Open the public link in a fresh browser. No account, API key or environment file is needed. [Architecture and data model](ARCHITECTURE.md)
 
-1. **Overview** opens on 29,343 night orders. Switch the weekly chart between six measures. Hover or focus a point to read the exact value. Selecting a week changes the totals and highlights that week against the full trend.
-2. Select **Hyderabad → Day → W3 · 12 Oct → Free delivery**. Expect **1,575 orders** and **₹910,614.68 GMV** across seven stores. Scroll to the store table and check SHYD00 for 207 orders. Repeat counts buyers with at least two orders in the selection.
+1. **Overview** opens on 29,343 night orders. Switch the weekly chart between six measures. Hover or focus a point to read the exact value. Selecting a week changes the totals and highlights that week against the full trend. Order and GMV shares use the combined 24-hour total for those filters. AOV and margin show the rupee difference from the opposite shift. Repeat and on-time differences are percentage points. These descriptive differences use unrounded figures.
+2. Select **Hyderabad → Day → W3 · 12 Oct → Free delivery**. Expect **1,575 orders** and **₹910,614.68 GMV** across seven stores. The contribution chart switches from ranked cities to stores within Hyderabad. Check SHYD00 for 207 orders. **Download store CSV** exports the seven filtered store aggregates with numeric amounts. Buyers can visit multiple stores, so distinct counts cannot be added across rows. Repeat counts buyers with at least two orders in the selection.
 3. **Fee experiment** keeps all 42,000 assignments regardless of the filters. Compare the weekly rates and the uncertainty around the last week.
 4. **Ask the data** can explain the selected margin, compare cities or retrieve Q1 through Q12 with the exact SQL. Try **Q12** for the full-study fee lift. The lookup uses local rules and stores the last six questions in session memory. Clear the conversation to remove them.
 
@@ -53,6 +53,6 @@ The analysis checks customer IDs and treatment groups against the assignment fil
 
 ## Verification and AI usage log
 
-On 27 December 2026, 25 tests passed, including comparisons against fresh DuckDB results, distinct buyer counts, the 405 filter combinations and store totals. The [PDF check](test_report.py) extracts the seven published pages, checks the opening memo and compares each printed query and answer with fresh SQL. Browser checks covered phone, split-screen and desktop layouts, chart selection, the question panel and the experiment view. The published dashboard uses [Inter under the SIL Open Font License](docs/Inter-LICENSE.txt).
+On 27 December 2026, 26 tests passed, including comparisons against fresh DuckDB results, distinct buyer counts, the 405 filter combinations and store totals. The [PDF check](test_report.py) extracts the seven published pages, checks the opening memo and compares each printed query and answer with fresh SQL. Browser checks covered phone, split-screen and desktop layouts, chart selection, a filtered seven-store CSV download, the question panel and the experiment view. The published dashboard uses [Inter under the SIL Open Font License](docs/Inter-LICENSE.txt).
 
 Codex helped implement queries, inference, tests, report generation and the dashboard. An early AI-written count excluded 4,420 non-buyers from the experiment average. [The correction](https://github.com/medushyant/zippto-night-owl/commit/0366352) replaced it with a filtered count and checked the result against order and assignment totals. Report page 5 shows the effect and the independent division check.
