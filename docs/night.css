@@ -63,7 +63,7 @@
 [data-testid=stSelectbox] [data-baseweb=select]>div, [data-testid=stSelectbox] [data-baseweb=input],
 [data-testid=stSelectbox] [role=group]>div:has(input) {border-color:#33334a;background:#191926;border-radius:10px}
 .st-key-metrics [data-testid=stColumn], .st-key-insights [data-testid=stColumn],
-.st-key-breakdown,.st-key-study,.st-key-effects,.st-key-compare,.st-key-assistant {
+.st-key-breakdown,.st-key-study,.st-key-daytime,.st-key-outlook,.st-key-effects,.st-key-compare,.st-key-assistant {
   border:1px solid var(--line);border-radius:17px;background:var(--surface);padding:22px;min-width:0!important
 }
 .st-key-metrics [data-testid=stColumn] {padding:16px 14px 11px;--symbol:var(--orders);--accent:#ae94ff}
@@ -125,8 +125,8 @@
 .st-key-assistant [data-testid=stForm] [data-testid=stVerticalBlock] {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
 .st-key-assistant input {font-size:15px}
 .st-key-assistant [data-testid=stFormSubmitButton] button {background:var(--purple);color:#151126;border:none;padding-inline:22px}
-.st-key-suggestions button {border-radius:20px;background:#242036;color:#dfd6ff}
-.st-key-suggestions button p {font-size:13px}
+:is(.st-key-suggestions,.st-key-study_prompts) button {border-radius:20px;background:#242036;color:#dfd6ff}
+:is(.st-key-suggestions,.st-key-study_prompts) button p {font-size:13px}
 [data-testid=stChatMessage] {background:#171725;border:1px solid var(--line);border-radius:16px}
 @media(min-width:1000px) {
   [data-testid=stTabs], [data-testid=stTabs]>div {position:relative;overflow:visible}
@@ -188,12 +188,12 @@
  .st-key-metrics [data-testid=stColumn]:nth-child(2) [data-testid=stMetricValue] {font-size:clamp(14px,4.2vw,18px);line-height:1.58}
  .spark {height:20px}
  .plot {height:138px;margin:8px 14px 28px 56px;font-size:10px}
- .st-key-insights [data-testid=stColumn], .st-key-breakdown, .st-key-compare, .st-key-effects {padding:15px}
+ .st-key-insights [data-testid=stColumn], .st-key-breakdown, .st-key-compare, .st-key-daytime,.st-key-outlook,.st-key-effects {padding:15px}
  .st-key-insights [data-testid=stRadio] label {padding:6px 8px}
- .st-key-suggestions [data-testid=stHorizontalBlock] {gap:6px}
- .st-key-suggestions [data-testid=stColumn] {min-width:0!important;flex:1 1 27%!important}
- .st-key-suggestions button {padding:5px 8px;border-radius:12px}
- .st-key-suggestions button p {font-size:11px}
+ :is(.st-key-suggestions,.st-key-study_prompts) [data-testid=stHorizontalBlock] {gap:6px}
+ :is(.st-key-suggestions,.st-key-study_prompts) [data-testid=stColumn] {min-width:0!important;flex:1 1 27%!important}
+ :is(.st-key-suggestions,.st-key-study_prompts) button {padding:5px 8px;border-radius:12px}
+ :is(.st-key-suggestions,.st-key-study_prompts) button p {font-size:11px}
  .summary {font-size:14px}
 }
 @media(max-width:390px) {

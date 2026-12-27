@@ -406,12 +406,31 @@ with ops:
         "Shares use the same filters across all hours. Rate changes are in percentage points (pp). Repeat counts buyers with two or more orders in the selection. Each sparkline shows weeks 1–8. Store costs include open nights without orders. GMV is before refunds. CM means contribution margin and AOV means average order value."
     )
 
+non_night, night_buyers = a["cohorts"]
+window, prediction, forecast_error = a["forecast"]
+day_effect = a["metrics"]["Day orders / user"]
+day_comparison = (
+    f"Night buyers averaged {night_buyers[0]:.3f} daytime orders each, "
+    f"compared with {non_night[0]:.3f} for everyone else. "
+    "Customers chose when to shop, so this comparison cannot establish a habit."
+)
+forecast_text = (
+    f"Expect {prediction:,} night orders a week, or {4 * prediction:,} over four weeks, "
+    "if the fee mix stays the same. Only eight weeks of history are available."
+)
+orders = a["metrics"]["Orders / user"]
+waiver = a["metrics"]["Variable CM / user"]
+fee_summary = (
+    f"Free delivery lifted night orders per assigned customer by {(orders[1] / orders[0] - 1) * 100:.3f}% "
+    f"but reduced variable contribution by ₹{-waiver[2]:.2f} per customer."
+)
+
 with trial:
     with st.container(key="study"):
         html(
             '<div class="eyebrow">Randomized test · 42,000 assigned customers</div>'
             '<div class="lead">More orders, lower contribution</div>'
-            '<div class="summary">Free delivery lifted night orders per assigned customer by <strong>14.855%</strong> but reduced variable contribution by <strong>₹12.48</strong> per customer.</div>'
+            f'<div class="summary">{fee_summary}</div>'
         )
         st.caption(
             "20,902 control · 21,098 free delivery · Includes non-buyers. Overview filters do not change the experiment."
@@ -427,7 +446,9 @@ with trial:
             lambda v: f"{v:.2f}",
         )
         st.caption(
-            "By week 8 the estimated gap was close to zero. The 95% interval spans −6.32 to +6.27 orders per 1,000 users."
+            f"The weekly gap shrank by {-1000 * a['novelty'][2]:.2f} orders per 1,000 users from weeks 1–4 to weeks 5–8 "
+            f"(95% interval for the decline, {-1000 * a['novelty'][4]:.2f} to {-1000 * a['novelty'][3]:.2f}). "
+            "By week 8 the gap was close to zero. Its 95% interval spans −6.32 to +6.27 per 1,000."
         )
     with st.container(key="effects"):
         section(
@@ -450,6 +471,47 @@ with trial:
         )
         st.caption(
             "AOV and order frequency among buyers depend on who converted. Use contribution per assigned customer to assess the waiver. See the report for balance checks and uncertainty."
+        )
+
+        st.caption(
+            f"Balance checks found no clear imbalance in the 50/50 split (p = {a['balance'][0]:.3f}), "
+            f"city mix (p = {a['balance'][1]:.3f}) or prior orders (p = {a['metrics']['Prior orders / user'][5]:.3f})."
+        )
+    with st.container(key="daytime"):
+        section("Do night buyers order more by day?", day_comparison)
+        table(
+            [
+                "Customer group",
+                "People",
+                "Pre-launch orders / user",
+                "Day orders / user since launch",
+            ],
+            [
+                [name, f"{size:,.0f}", f"{prior:.3f}", f"{day:.3f}"]
+                for name, (day, prior, size) in zip(
+                    ["No night orders", "At least one night order"], a["cohorts"]
+                )
+            ],
+        )
+        st.caption(
+            f"The randomized fee test also found no clear change in daytime demand. "
+            f"The estimated difference was {day_effect[2]:+.3f} orders per assigned user "
+            f"(95% interval {day_effect[3]:.3f} to {day_effect[4]:.3f})."
+        )
+    with st.container(key="outlook"):
+        section("Four-week night forecast", forecast_text)
+        table(
+            ["Week starting in 2026", "Forecast orders", "Running total"],
+            [
+                [date, f"{prediction:,}", f"{prediction * step:,}"]
+                for step, date in enumerate(("23 Nov", "30 Nov", "7 Dec", "14 Dec"), 1)
+            ],
+        )
+        st.caption(
+            f"A {window}-week lookback gave the smallest mean absolute error "
+            f"across four one-week forecasts for weeks 5–8. It missed by {forecast_error:g} orders on average, "
+            f"compared with {a['mae']['2']:g} for a two-week average and {a['mae']['4']:g} for four weeks. "
+            "Reforecast if the waiver ends."
         )
 
 with ask:
@@ -476,6 +538,16 @@ with ask:
                 if col.button(prompt, use_container_width=True):
                     question = prompt.split(" · ")[0]
                     sent = True
+        with st.container(key="study_prompts"):
+            prompts = [
+                ("Day orders", "Do night buyers order more by day?"),
+                ("Forecast", "4-week forecast"),
+                ("Fee impact", "Did free delivery work?"),
+            ]
+            for col, (title, prompt) in zip(st.columns(3), prompts):
+                if col.button(title, use_container_width=True):
+                    question = prompt
+                    sent = True
         with st.expander("All 12 questions and SQL"):
             pick = st.selectbox(
                 "Study question", source["answers"], format_func=lambda r: r["question"]
@@ -496,9 +568,44 @@ with ask:
         )
         specified = re.search(r"\bw(?:eek)?\s*(\d+)\b", query)
         label = scope
+        local_request = (
+            specified
+            or re.search(r"\b(store|city|cities|selected|selection)\b", query)
+            or any(c.lower() in query for c in cities)
+        )
         if request:
             reply = int(request[1])
             label = "Full study"
+        elif "forecast" in query:
+            label = "Full study · Night demand"
+            if local_request or re.search(
+                r"daytime|\bday\b|free delivery|control|margin|gmv|aov", query
+            ):
+                reply = "The forecast covers night orders across all cities and both fee groups only."
+            else:
+                reply = forecast_text
+        elif not local_request and (
+            query == "daytime demand"
+            or re.search(r"night[- ]+(buyers|users|customers|shoppers)", query)
+            and re.search(r"\bday(time)?\b", query)
+        ):
+            label = "Full study · Daytime demand"
+            reply = day_comparison
+        elif (
+            not local_request
+            and re.search(r"free delivery|fee waiver", query)
+            and re.search(r"work|impact|effect|worth|lift|successful|control", query)
+        ):
+            label = "Full study · Fee experiment"
+            reply = (
+                fee_summary
+                + f" The 95% interval for the loss was ₹{-waiver[4]:.2f} to ₹{-waiver[3]:.2f} per user."
+            )
+        elif re.search(
+            r"night[- ]+(buyers|users|customers|shoppers)", query
+        ) and re.search(r"\bday(time)?\b", query):
+            reply = "The daytime comparison covers the whole study. Choose Day orders for that result."
+            label = "Full study · Daytime demand"
         elif wrong_filter or (specified and int(specified[1]) != week):
             reply = "Change the filters to match this question, then ask it again."
         elif "compare cities" in query or "best city" in query or "worst city" in query:
@@ -516,9 +623,6 @@ with ask:
             and any(s in query for s in ["margin", "loss", "losing"])
         ):
             reply = f"Each order contributed {cash(variable)} before store costs. Subtracting {cash(fixed / n)} per order leaves {cash(margin)}. Across {n:,} orders, store costs totaled {cash(fixed)}."
-        elif "forecast" in query:
-            label = "Full study · Night demand"
-            reply = f"The four-week baseline is {a['forecast'][1]:,} night orders per week, assuming the current fee mix continues. Only eight weeks of post-launch history are available."
         elif re.search(
             r"\b(why|tomorrow|future|predict|caused?|compare|versus|vs)\b", query
         ):

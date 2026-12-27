@@ -162,3 +162,24 @@ def test_shift_comparisons_and_ranked_store_chart():
     assert "SHYD00" in chart() and chart().count('class="place"') == 7
     app.selectbox[1].select("All").run()
     assert not app.exception and not cards()
+
+
+def test_bonus_findings_and_chat_scope():
+    app = AppTest.from_file("docs/app.py").run(timeout=15)
+    app.selectbox[0].select("Hyderabad").run()
+    content = " ".join(element.value for element in app.markdown)
+    assert "23 Nov" in content and "14 Dec" in content and "14,152" in content
+    assert "8,968" in content and "33,032" in content
+    for prompt, expected in [
+        ("Do night users order more during the day too?", ["3.439", "3.437"]),
+        ("Forecast night orders for the next four weeks", ["3,538", "14,152"]),
+        ("Did free delivery work?", ["14.855%", "₹12.48", "₹10.80", "₹14.16"]),
+        ("Forecast night orders in Hyderabad", ["across all cities"]),
+    ]:
+        app.text_input[0].input(prompt)
+        app.button[0].click().run()
+        assert not app.exception
+        _, label, response = app.session_state["questions"][0]
+        assert label.startswith("Full study")
+        for phrase in expected:
+            assert phrase in response
